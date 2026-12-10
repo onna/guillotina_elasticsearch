@@ -16,6 +16,8 @@ import urllib.parse
 logger = logging.getLogger("guillotina_cms")
 
 MAX_AGGS = 20
+# Largest from + size a catalog search may request
+MAX_RESULT_WINDOW = 2000
 SEARCH_DATA_FIELDS = [
     "contributors",
     "creation_date",
@@ -210,6 +212,9 @@ class Parser(BaseParser):
                 {query_info["sort_on"]: (query_info["sort_dir"] or "asc").lower()}
             )
         query["sort"].append({"_id": "desc"})
-        query["from"] = query_info.get("_from", 0)
-        query["size"] = query_info.get("size", 0)
+        # Past the window returns an empty page, so clients paging until empty stop
+        query["from"] = max(0, min(query_info.get("_from", 0), MAX_RESULT_WINDOW))
+        query["size"] = max(
+            0, min(query_info.get("size", 0), MAX_RESULT_WINDOW - query["from"])
+        )
         return typing.cast(ParsedQueryInfo, query)

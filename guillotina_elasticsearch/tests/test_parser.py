@@ -74,6 +74,22 @@ async def test_parser_term_and_terms(dummy_guillotina):
     assert query["size"] == 10
 
 
+async def test_parser_keeps_from_plus_size_inside_the_result_window(dummy_guillotina):
+    parser = Parser(None, test_utils.create_content())
+
+    def window(params):
+        query = parser(params)
+        return query["from"], query["size"]
+
+    assert window({"b_start": 100, "b_size": 20}) == (100, 20)
+    assert window({"b_start": 1990, "b_size": 50}) == (1990, 10)
+    # Past the window comes back empty, so clients paging until empty stop
+    assert window({"b_start": 2000, "b_size": 50}) == (2000, 0)
+    assert window({"b_start": 5000, "b_size": 50}) == (2000, 0)
+    assert window({"b_start": -10, "b_size": 50}) == (0, 50)
+    assert window({"b_start": 102000, "b_size": -100000}) == (2000, 0)
+
+
 async def test_parser_or_operator(es_requester):
     async with es_requester as requester:
         container, request, txn, tm = await setup_txn_on_container(requester)  # noqa
