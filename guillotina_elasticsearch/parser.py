@@ -16,6 +16,8 @@ import urllib.parse
 logger = logging.getLogger("guillotina_cms")
 
 MAX_AGGS = 20
+# Largest from + size a catalog search may request
+MAX_RESULT_WINDOW = 2000
 SEARCH_DATA_FIELDS = [
     "contributors",
     "creation_date",
@@ -163,9 +165,9 @@ def process_field(field, value):
     elif modifier == "wildcard":
         return match_type, {"wildcard": {field: value}}
     elif modifier == "starts":
-        value_to_search = f"{value}*"
-        if value != "/":
-            value_to_search = f"{value}/*"
+        # guillotina 7 sends folder paths with a trailing slash
+        value = value.rstrip("/")
+        value_to_search = f"{value}/*"
         return match_type, {"wildcard": {field: value_to_search}}
     else:
         logger.warn(
@@ -210,6 +212,9 @@ class Parser(BaseParser):
                 {query_info["sort_on"]: (query_info["sort_dir"] or "asc").lower()}
             )
         query["sort"].append({"_id": "desc"})
-        query["from"] = query_info.get("_from", 0)
-        query["size"] = query_info.get("size", 0)
+        # Past the window returns an empty page, so clients paging until empty stop
+        query["from"] = max(0, min(query_info.get("_from", 0), MAX_RESULT_WINDOW))
+        query["size"] = max(
+            0, min(query_info.get("size", 0), MAX_RESULT_WINDOW - query["from"])
+        )
         return typing.cast(ParsedQueryInfo, query)

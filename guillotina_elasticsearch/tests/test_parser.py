@@ -2,6 +2,7 @@ from guillotina.directives import index_field
 from guillotina.interfaces import IContainer
 from guillotina.tests import utils as test_utils
 from guillotina_elasticsearch.parser import Parser
+from guillotina_elasticsearch.parser import process_field
 from guillotina_elasticsearch.tests.utils import setup_txn_on_container
 
 import asyncio
@@ -74,6 +75,22 @@ async def test_parser_term_and_terms(dummy_guillotina):
     assert query["size"] == 10
 
 
+async def test_parser_keeps_from_plus_size_inside_the_result_window(dummy_guillotina):
+    parser = Parser(None, test_utils.create_content())
+
+    def window(params):
+        query = parser(params)
+        return query["from"], query["size"]
+
+    assert window({"b_start": 100, "b_size": 20}) == (100, 20)
+    assert window({"b_start": 1990, "b_size": 50}) == (1990, 10)
+    # Past the window comes back empty, so clients paging until empty stop
+    assert window({"b_start": 2000, "b_size": 50}) == (2000, 0)
+    assert window({"b_start": 5000, "b_size": 50}) == (2000, 0)
+    assert window({"b_start": -10, "b_size": 50}) == (0, 50)
+    assert window({"b_start": 102000, "b_size": -100000}) == (2000, 0)
+
+
 async def test_parser_or_operator(es_requester):
     async with es_requester as requester:
         container, request, txn, tm = await setup_txn_on_container(requester)  # noqa
@@ -110,3 +127,14 @@ async def test_parser_or_operator(es_requester):
             headers={"X-Wait": "10"},
         )
         assert resp["items_count"] == 2
+
+
+@pytest.mark.parametrize("path", ["/folder", "/folder/"])
+async def test_starts_matches_children_with_or_without_trailing_slash(
+    dummy_guillotina, path
+):
+    assert process_field("path__starts", path)[1] == {"wildcard": {"path": "/folder/*"}}
+
+
+async def test_starts_on_root_matches_everything(dummy_guillotina):
+    assert process_field("path__starts", "/")[1] == {"wildcard": {"path": "/*"}}
