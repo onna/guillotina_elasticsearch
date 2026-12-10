@@ -9,8 +9,8 @@ test_requires = [
     "pytest-asyncio==0.18.3",
     "coverage",
     "pytest-cov",
-    "pytest-docker-fixtures[pg]>=1.3.0",
-    "docker>=5.0.0,<6.0.0",
+    "pytest-docker-fixtures[pg]>=1.3.19",
+    "docker>=7.1.0",
     "prometheus-client>=0.9.0",  # TODO: remove
 ]
 
