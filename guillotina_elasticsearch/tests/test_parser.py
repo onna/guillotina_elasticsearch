@@ -2,6 +2,7 @@ from guillotina.directives import index_field
 from guillotina.interfaces import IContainer
 from guillotina.tests import utils as test_utils
 from guillotina_elasticsearch.parser import Parser
+from guillotina_elasticsearch.parser import process_field
 from guillotina_elasticsearch.tests.utils import setup_txn_on_container
 
 import asyncio
@@ -126,3 +127,14 @@ async def test_parser_or_operator(es_requester):
             headers={"X-Wait": "10"},
         )
         assert resp["items_count"] == 2
+
+
+@pytest.mark.parametrize("path", ["/folder", "/folder/"])
+async def test_starts_matches_children_with_or_without_trailing_slash(
+    dummy_guillotina, path
+):
+    assert process_field("path__starts", path)[1] == {"wildcard": {"path": "/folder/*"}}
+
+
+async def test_starts_on_root_matches_everything(dummy_guillotina):
+    assert process_field("path__starts", "/")[1] == {"wildcard": {"path": "/*"}}

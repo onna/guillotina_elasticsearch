@@ -5,6 +5,8 @@
   ``size`` shrinks so ``from + size`` never exceeds 2000. A page past the window
   comes back empty, so clients paging until an empty page stop. Out-of-range
   offsets and negative ``b_size`` used to reach the index and fail the request.
+- ``path__starts`` with a trailing slash (as guillotina 7 sends for a folder's
+  ``@search``) no longer builds a ``/folder//*`` wildcard that matches nothing.
 
 
 7.0.6 (2026-08-04)

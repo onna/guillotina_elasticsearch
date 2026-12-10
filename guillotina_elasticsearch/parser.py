@@ -165,9 +165,9 @@ def process_field(field, value):
     elif modifier == "wildcard":
         return match_type, {"wildcard": {field: value}}
     elif modifier == "starts":
-        value_to_search = f"{value}*"
-        if value != "/":
-            value_to_search = f"{value}/*"
+        # guillotina 7 sends folder paths with a trailing slash
+        value = value.rstrip("/")
+        value_to_search = f"{value}/*"
         return match_type, {"wildcard": {field: value_to_search}}
     else:
         logger.warn(
