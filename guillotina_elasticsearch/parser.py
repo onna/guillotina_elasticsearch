@@ -16,8 +16,8 @@ import urllib.parse
 logger = logging.getLogger("guillotina_cms")
 
 MAX_AGGS = 20
-# Largest from + size a catalog search may request
-MAX_RESULT_WINDOW = 2000
+# OpenSearch's default index.max_result_window: the largest from + size a search can ask for
+MAX_RESULT_WINDOW = 10000
 SEARCH_DATA_FIELDS = [
     "contributors",
     "creation_date",

@@ -1,3 +1,11 @@
+7.0.8 (2026-12-11)
+------------------
+
+- Catalog search: the ``from + size`` window is 10000, OpenSearch's default
+  ``index.max_result_window``, instead of 2000. Clients already paging past 2000
+  keep working; only requests OpenSearch would reject are clamped.
+
+
 7.0.7 (2026-12-10)
 ------------------
 

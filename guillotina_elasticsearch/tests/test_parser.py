@@ -83,12 +83,12 @@ async def test_parser_keeps_from_plus_size_inside_the_result_window(dummy_guillo
         return query["from"], query["size"]
 
     assert window({"b_start": 100, "b_size": 20}) == (100, 20)
-    assert window({"b_start": 1990, "b_size": 50}) == (1990, 10)
+    assert window({"b_start": 9990, "b_size": 50}) == (9990, 10)
     # Past the window comes back empty, so clients paging until empty stop
-    assert window({"b_start": 2000, "b_size": 50}) == (2000, 0)
-    assert window({"b_start": 5000, "b_size": 50}) == (2000, 0)
+    assert window({"b_start": 10000, "b_size": 50}) == (10000, 0)
+    assert window({"b_start": 50000, "b_size": 50}) == (10000, 0)
     assert window({"b_start": -10, "b_size": 50}) == (0, 50)
-    assert window({"b_start": 102000, "b_size": -100000}) == (2000, 0)
+    assert window({"b_start": 110000, "b_size": -100000}) == (10000, 0)
 
 
 async def test_parser_or_operator(es_requester):
